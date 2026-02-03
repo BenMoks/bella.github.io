@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Bella, will you be my Valentine?</title>
+
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f5f5f5;
+      height: 100vh;
+      margin: 0;
+      overflow: hidden;
+      transition: background 0.2s linear;
+    }
+
+    .box {
+      background: white;
+      padding: 40px;
+      border-radius: 18px;
+      text-align: center;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.12);
+      width: 560px;
+      max-width: calc(100vw - 40px);
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      z-index: 1;
+    }
+
+    h1 {
+      margin: 0 0 10px;
+      font-size: 44px;
+      font-weight: 800;
+    }
+
+    p {
+      font-size: 22px;
+      margin: 0 0 34px;
+    }
+
+    .btn-row {
+      display: inline-flex;
+      align-items: center;
+      gap: 24px;
+    }
+
+    button {
+      border: none;
+      padding: 16px 34px;
+      border-radius: 18px;
+      font-size: 22px;
+      cursor: pointer;
+      box-shadow: 0 10px 22px rgba(0,0,0,0.10);
+    }
+
+    #yesBtn {
+      background: #e35d6a;
+      color: white;
+    }
+
+    #noGhost {
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    #noBtn {
+      background: #eef0f2;
+      color: #333;
+      position: fixed;
+      left: 0;
+      top: 0;
+      z-index: 9999;
+      transition: transform 0.05s linear;
+    }
+
+    /* YES SCREEN */
+    #yesScreen {
+      display: none;
+    }
+
+    #yesScreen h2 {
+      margin-bottom: 20px;
+      font-size: 30px;
+    }
+
+    .gif-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 18px;
+      margin-top: 20px;
+    }
+
+    .gif-grid img {
+      width: 100%;
+      border-radius: 16px;
+      box-shadow: 0 8px 18px rgba(0,0,0,0.12);
+    }
+
+    @media (max-width: 480px) {
+      .gif-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* 🌈 RAINBOW FLASH */
+    @keyframes rainbowFlash {
+      0%   { background: #ff5f6d; }
+      16%  { background: #ffc371; }
+      32%  { background: #47cf73; }
+      48%  { background: #4facfe; }
+      64%  { background: #a18cd1; }
+      80%  { background: #fbc2eb; }
+      100% { background: #ff5f6d; }
+    }
+
+    .yes-rainbow {
+      animation: rainbowFlash 1.2s linear infinite;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="box">
+    <!-- ASK SCREEN -->
+    <div id="askScreen">
+      <h1>Bella 💘</h1>
+      <p>Will you be my Valentine?</p>
+
+      <div class="btn-row">
+        <button id="yesBtn">Yes</button>
+        <button id="noGhost" aria-hidden="true">No</button>
+      </div>
+    </div>
+
+    <!-- YES SCREEN -->
+    <div id="yesScreen">
+      <h2>HOLY GUACAMOLE !!!</h2>
+      <small style="display:block; margin-top:6px; color:#666;">
+        I high key knew it 😏
+      </small>
+
+      <div class="gif-grid">
+        <img src="./panda_roll.gif" alt="Panda rolling" />
+        <img src="./panda_tummy.gif" alt="Panda tummy" />
+        <img src="./panda_dance.gif" alt="Panda dancing" />
+        <img src="./panda_spinning.gif" alt="Panda spinning" />
+      </div>
+    </div>
+  </div>
+
+  <!-- Real moving No button -->
+  <button id="noBtn">No</button>
+
+  <script>
+    const noBtn = document.getElementById("noBtn");
+    const noGhost = document.getElementById("noGhost");
+    const yesBtn = document.getElementById("yesBtn");
+
+    const askScreen = document.getElementById("askScreen");
+    const yesScreen = document.getElementById("yesScreen");
+
+    let x = 0, y = 0;
+    let vx = 0, vy = 0;
+
+    const dangerRadius = 75;
+    const maxSpeed = 18;
+    const accel = 2.4;
+    const friction = 0.94;
+    const padding = 8;
+
+    const bounce = 3.0;
+
+    let mouseX = null;
+    let mouseY = null;
+    let armed = false;
+    let running = true;
+
+    function placeNoOnGhost() {
+      const g = noGhost.getBoundingClientRect();
+      const r = noBtn.getBoundingClientRect();
+
+      x = g.left + (g.width - r.width) / 2;
+      y = g.top + (g.height - r.height) / 2;
+
+      noBtn.style.left = `${x}px`;
+      noBtn.style.top = `${y}px`;
+    }
+
+    window.addEventListener("load", placeNoOnGhost);
+    window.addEventListener("resize", () => {
+      if (!armed) placeNoOnGhost();
+    });
+
+    window.addEventListener("mousemove", e => {
+      mouseX = e.clientX;
+      mouseY = e.clientY;
+    });
+
+    window.addEventListener("mouseleave", () => {
+      mouseX = mouseY = null;
+    });
+
+    function tick() {
+      if (!running) return;
+
+      const rect = noBtn.getBoundingClientRect();
+      const cx = x + rect.width / 2;
+      const cy = y + rect.height / 2;
+
+      if (mouseX !== null && mouseY !== null) {
+        const dx = cx - mouseX;
+        const dy = cy - mouseY;
+        const dist = Math.max(1, Math.hypot(dx, dy));
+
+        if (!armed && dist <= dangerRadius) armed = true;
+
+        if (armed && dist < dangerRadius) {
+          const panic = ((dangerRadius - dist) / dangerRadius) ** 2;
+          vx += (dx / dist) * accel * (1 + 8 * panic);
+          vy += (dy / dist) * accel * (1 + 8 * panic);
+        }
+      }
+
+      if (!armed) {
+        vx = vy = 0;
+        requestAnimationFrame(tick);
+        return;
+      }
+
+      vx *= friction;
+      vy *= friction;
+
+      const speed = Math.hypot(vx, vy);
+      if (speed > maxSpeed) {
+        vx = (vx / speed) * maxSpeed;
+        vy = (vy / speed) * maxSpeed;
+      }
+
+      x += vx;
+      y += vy;
+
+      const maxX = window.innerWidth - rect.width - padding;
+      const maxY = window.innerHeight - rect.height - padding;
+
+      if (x <= padding || x >= maxX) vx = -vx * bounce;
+      if (y <= padding || y >= maxY) vy = -vy * bounce;
+
+      x = Math.max(padding, Math.min(maxX, x));
+      y = Math.max(padding, Math.min(maxY, y));
+
+      noBtn.style.left = `${x}px`;
+      noBtn.style.top = `${y}px`;
+
+      requestAnimationFrame(tick);
+    }
+
+    requestAnimationFrame(tick);
+
+    yesBtn.addEventListener("click", () => {
+      askScreen.style.display = "none";
+      yesScreen.style.display = "block";
+
+      document.body.classList.add("yes-rainbow");
+
+      running = false;
+      noBtn.style.display = "none";
+    });
+  </script>
+</body>
+</html>
